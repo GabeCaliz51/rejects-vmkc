@@ -329,8 +329,9 @@ export class ArenaEngine {
       if (f.moveName === 'comedy' && f.state === 'active' && f.move.comedy === 'hip') art.position.x += .25;
       if (pose.name === 'royal-pelvic-thrust') art.position.x += .23;
       art.rotation.z = (pose.name==='falling-on-back'?-.35:f.blocking?.045:walking?Math.sin(this.model.elapsed*17)*.018:0);
-      if (f.definition.id==='kitaria' && (f.state==='knockdown'||f.state==='knockedOut') && f.y<.08)
-        art.rotation.z=-Math.PI/2;
+      // Knockdown art is already authored as a full horizontal body frame.
+      // Do not rotate Kitaria's standing art onto the floor: that was the source
+      // of the face-through-floor / legs-cut-off failure.
       if (f.definition.id==='kitaria' && f.state==='gettingUp')
         art.rotation.z=-Math.PI/2*Math.max(0,Math.min(1,f.clock/.55));
       if(f.move?.limb&&!this.reducedMotion){const phase=f.state==='startup'?1:f.state==='active'?2:0;const seed=this.definitions[i].id.length;art.rotation.z+=Math.sin(this.model.elapsed*(12+seed%5))*.075*phase*(f.move.limb.endsWith('Right')?-1:1);}
@@ -343,6 +344,18 @@ export class ArenaEngine {
       if(f.emote==='down'&&f.definition.id==='keen-kahn')art.rotation.z+=Math.sin(f.emoteTime*45)*.01;
       if(f.choreoAngle&&f.capturedBy!==null)art.rotation.z=f.choreoAngle;
       if (f.capturedBy !== null) { const grabber = this.model.fighters[f.capturedBy]; art.scale.x *= .90 + Math.sin(this.model.elapsed * 30) * .04; art.position.y += Math.sin(this.model.elapsed * 24) * .045; }
+
+      // Never let a grounded fighter's illustrated body sink below the world floor.
+      // This is visual-only; collision/physics stay unchanged. It also protects
+      // rotated knockdown/get-up poses from being clipped by the arena artwork.
+      if (!cinematic && f.y <= .001 && ['knockdown','knockedOut','gettingUp'].includes(f.state)) {
+        const halfW = Math.abs(art.scale.x) * .5;
+        const halfH = Math.abs(art.scale.y) * .5;
+        const projectedHalfHeight = Math.abs(Math.cos(art.rotation.z)) * halfH + Math.abs(Math.sin(art.rotation.z)) * halfW;
+        const visualBottom = art.position.y - projectedHalfHeight;
+        if (visualBottom < .02) art.position.y += .02 - visualBottom;
+      }
+
       this.flash[i] = Math.max(0, this.flash[i] - motionDelta);
       art.material.color.set(this.flash[i] > 0 ? '#ffd1bc' : f.blocking ? '#c0d7ff' : '#ffffff');
       if(cinematic){const target=loser?film.loser:film.winner;art.visible=target.visible!==false;if(target.silhouette)art.visible=false;f.group.position.set(filmId==='kardozo'?f.x:target.x,filmId==='kardozo'?0:target.y,target.z??0);f.group.rotation.y=filmId==='kardozo'?(f.facing===1?0:Math.PI):loser?Math.PI:0;art.rotation.z=target.angle;art.scale.x*=target.scaleX;art.scale.y*=target.scaleY;}
@@ -369,7 +382,7 @@ export class ArenaEngine {
     const highest = Math.max(a.y, b.y) + 4.35;
     
     const vertical = Math.max(6.5, (Math.abs(a.x - b.x) + visualGap * 2 + 5.2) / this.aspect, highest / .76);
-    const targetY = vertical * .28;
+    const targetY = vertical * .24;
     const top = vertical / 2, halfWidth = top * this.aspect;
     Object.assign(this.camera, { left: -halfWidth, right: halfWidth, top, bottom: -top }); this.camera.updateProjectionMatrix();
     this.shake *= Math.exp(-14 * motionDelta);
