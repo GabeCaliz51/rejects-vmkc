@@ -37,7 +37,7 @@ import { comedyPose } from './ComedyMoves.mjs';
 
 export function combatPose(fighter) {
   if (['knockedOut','knockdown'].includes(fighter.state) && fighter.definition.id === 'kitaria')
-    return {atlas:'base',frame:0,name:'kitaria-whole-body-down'};
+    return {atlas:'limbs',frame:15,name:'kitaria-full-body-down'};
   if (fighter.state === 'knockedOut' || fighter.state === 'knockdown') return {atlas:'limbs',frame:15,name:fighter.y>.05?'falling-on-back':'flat-on-back'};
   if (fighter.state === 'gettingUp' && fighter.definition.id === 'kitaria')
     return {atlas:'base',frame:0,name:'kitaria-whole-body-getting-up'};
