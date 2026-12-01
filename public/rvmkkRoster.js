@@ -16,6 +16,7 @@ export const RVMKK_ROSTER = Object.freeze([
 
 // Only approved, named moves are listed. These entries do not implement them.
 export const RVMKK_MOVE_NOTES = Object.freeze({
-  gaibden: Object.freeze(['BAD CONNECTION', 'LOW BATTERY']),
+  gaibden: Object.freeze(['BAD CONNECTION', 'LOW BATTERY FUCKTALITY', 'Electric Superman']),
+  kitaria: Object.freeze(['FAN FRENZY', 'TAKE A NUMBER', 'Six-sneeze gag']),
   nicoleena: Object.freeze(['Long, thin durable tongue with forward-reaching spiral/slinky action'])
 });
