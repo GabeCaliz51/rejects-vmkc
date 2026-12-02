@@ -44,7 +44,7 @@ export default function SelectionStage({themeId,fighters,focused,playerOne,activ
    </>:<div className={styles.duel}>
      {[left,right].map((f,i)=><div className={styles.slot} key={i} data-side={i}>
        <div className={styles.actorSpace}>{f?<button type="button" className={styles.actorPick} onClick={()=>i===activePlayer&&onPick(f.id)} disabled={i!==activePlayer} aria-label={`Choose ${f.name}`}><Actor key={`${f.id}-${theme.id}`} fighter={f} active={i===activePlayer} beat={beat} role="selected" face={i===0?'right':'left'} reacting={reacting&&i===activePlayer}/></button>:<span className={styles.waiting}>P2<br/><small>YOUR TURN NEXT.</small></span>}</div>
-       {theme.id==='elevators'&&<div key={`door-${focused.id}-${i}`} className={styles.liftDoors} data-open={!!f&&(i!==activePlayer||revealed)} aria-hidden="true"><i/><i/></div>}
+       {theme.id==='elevators'&&<div key={`door-${i}`} className={styles.liftDoors} data-open={i===0?Boolean(playerOne||selectionReaction?.player===0):Boolean(selectionReaction?.player===1)} aria-hidden="true"><i/><i/></div>}
        {theme.id==='weighin'&&<span className={styles.readout}>{f?'READY':'WAITING'}</span>}
        <strong className={styles.name}>{f?f.name:`PLAYER ${i+1}`}</strong>
      </div>)}
