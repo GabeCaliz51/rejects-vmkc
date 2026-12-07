@@ -2,7 +2,7 @@ import { finisherFor } from './Fucktalities.mjs';
 import { slamPose, slamTime, slamOpponentHeight, slamOptionsFor, SLAM_WORLD_SCALE, SLAM_ACTION_END } from './KardozoSlam.mjs';
 import {emote, personalityTick, personalityHit, personalityMiss, startSignature} from './Personality.mjs';
 import { BOSS_ID, DOG_SPECIAL } from './Boss.mjs';
-import { fighterScale } from './FighterScale.mjs';
+import { fighterScale, standingHeight } from './FighterScale.mjs';
 import * as THREE from '../vendor/three.module.mjs';
 import { specialFor, METER_MAX, SPECIAL_MOVES } from './SpecialMoves.mjs';
 import { LIMB_ACTIONS, limbMove } from './LimbMoves.mjs';
@@ -74,7 +74,7 @@ export class CombatModel {
 
   sync() {
     for (const f of this.fighters) {
-      const height = fighterScale(f.definition.id) * (['knockdown','knockedOut'].includes(f.state) && f.y < .05 ? .55 : f.crouching || f.state === 'gettingUp' ? 1.4 : 3.0);
+      const height = ['knockdown','knockedOut'].includes(f.state) && f.y < .05 ? .55 * fighterScale(f.definition.id) : f.crouching || f.state === 'gettingUp' ? 1.4 * fighterScale(f.definition.id) : standingHeight(f.definition.id);
       f.hurtMesh.scale.y = height / 2.5; f.hurtMesh.position.y = height / 2;
       f.group.position.set(f.x, f.y, 0);
       f.group.rotation.y = f.facing === 1 ? 0 : Math.PI;
@@ -383,7 +383,7 @@ export class CombatModel {
       } else if (f.blocking) {
         // Defensive retreat: keep the fighter moving away while guarding.
         const retreatSpeed = f.crouching ? 0.9 : 1.55;
-        f.vx = f.facing * -retreatSpeed;
+        f.vx = backHeld ? f.facing * -retreatSpeed : 0;
       }
       else f.vx *= Math.exp(-9 * dt);
       if (f.state === 'active' && f.move?.rushSpeed) f.vx = f.facing * f.move.rushSpeed;
