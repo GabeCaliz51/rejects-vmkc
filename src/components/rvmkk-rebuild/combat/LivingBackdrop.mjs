@@ -40,8 +40,8 @@ void main() {
     color.rgb += uColors[i] * glow * pulse * 0.095;
   }
   float edge = smoothstep(0.0,.075,original.x) * smoothstep(0.0,.075,1.0-original.x);
-  float base = smoothstep(.20,.30,original.y);
-  gl_FragColor = vec4(color.rgb,base);
+  // The stage art contains the floor. Keep its foreground opaque.
+  gl_FragColor = vec4(color.rgb,1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -99,7 +99,7 @@ export class LivingBackdrop {
   update(delta, model, canvas) {
     const frustumWidth=this.camera.right-this.camera.left;
     const frustumHeight=this.camera.top-this.camera.bottom;
-    const height=Math.max(6.1,frustumHeight*1.25);
+    const height=Math.max(9.5,frustumHeight*1.25);
     const width=Math.max(height*(this.imageAspect||16/9),frustumWidth*1.10+Math.abs(this.camera.position.x)*1.35);
     this.group.scale.set(width,height,1);
     this.sourceWidth=width;this.sourceHeight=height;
@@ -109,7 +109,7 @@ export class LivingBackdrop {
     this.material.uniforms.uTime.value=this.director.time;this.material.uniforms.uReaction.value=this.director.pulse;
     this.paint();
     canvas.dataset.stageId=this.stage.id;
-    canvas.dataset.fighterScale="1.18";canvas.dataset.scenerySpace="world";
+    canvas.dataset.fighterScale="world-height";canvas.dataset.scenerySpace="world";
     canvas.dataset.backgroundTime=this.director.time.toFixed(3);
     canvas.dataset.backgroundGag=this.director.active?.id||'';
     canvas.dataset.backgroundSource=this.director.lastSource;
