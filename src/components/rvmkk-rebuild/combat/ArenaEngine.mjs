@@ -183,6 +183,8 @@ export class ArenaEngine {
       if (this.definitions[index].id === 'kardozo') sprite.userData.atlases.hug = { texture: textures[6], metadata: SPECIAL_ATLASES.kardozoHug };
       if (this.definitions[index].id === 'keen-kahn') sprite.userData.atlases.thrust = { texture: textures[6 + Number(hasHug)], metadata: PELVIC_THRUST_ATLAS };
       sprite.userData.atlases.limbs={texture:textures[limbStart+index],metadata:imported?.limbs??LIMB_ATLASES[id]};
+      // Imported guard poses share the imported fighter sheet.
+      if (imported?.block) sprite.userData.atlases.block = { texture, metadata: imported.block };
       sprite.userData.atlases.opposite={texture:textures[limbStart+2+index],metadata:imported?.opposite??OPPOSITE_ATLASES[id]};
       if(this.definitions[index].id===BOSS_ID){sprite.userData.atlases.boss={texture,metadata:atlas};sprite.userData.atlases.bossCap={texture:textures[bossCapIndex],metadata:bossAtlas(textures[bossCapIndex])};}
       if(this.definitions[index].id!==BOSS_ID)sprite.userData.atlases.personality={texture:textures[personalityStart+index],metadata:imported?.personality??animationAtlas(textures[personalityStart+index],id)};
@@ -305,7 +307,7 @@ export class ArenaEngine {
       const walking = f.state === 'idle' && Math.abs(f.vx) > .4 && f.y < .01;
       const visualScale = standingVisualScale(f.definition.id, art.userData.atlas?.frames?.[0]);
       const loser=cinematic&&i!==this.model.result.matchWinner;
-      const pose = f.definition.id===BOSS_ID?bossPose(f,this.model):!cinematic&&emotePose(f,this.model)?emotePose(f,this.model):cinematic?{atlas:'limbs',...cinematicPose(filmId,this.model.finishClock,loser)}:combatPose(f), frame = pose.frame, atlasKey = IMPORTED_ATLASES[f.definition.id] && f.blocking && !f.crouching && !f.move ? 'block' : pose.atlas;
+      const pose = f.definition.id===BOSS_ID?bossPose(f,this.model):!cinematic&&emotePose(f,this.model)?emotePose(f,this.model):cinematic?{atlas:'limbs',...cinematicPose(filmId,this.model.finishClock,loser)}:combatPose(f), frame = pose.frame, atlasKey = art.userData.atlases.block && f.blocking && !f.crouching && !f.move && !cinematic ? 'block' : pose.atlas;
       const atlas = art.userData.atlases[atlasKey], layout = atlas.metadata.frames[frame];
       art.userData.layout=layout;
       const poseKey = atlasKey + ':' + frame;
