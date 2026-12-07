@@ -8,12 +8,10 @@ import { BossVisuals } from './BossVisuals.mjs';
 import { BOSS_ID, bossAtlas, bossPose, bossLine } from './Boss.mjs';
 import { encodeState, applyState } from './OnlineProtocol.mjs';
 import { CpuController } from './CpuController.mjs';
-import { fighterScale } from './FighterScale.mjs';
+import { fighterScale, standingHeight } from './FighterScale.mjs';
 
 function standingVisualScale(id, standingFrame) {
-  const scale = fighterScale(id);
-  if (id === 'kardozo' || id === BOSS_ID || !standingFrame?.height) return 1.18 * scale;
-  return 3.84 * scale / standingFrame.height;
+  return standingHeight(id) / Math.max(.01, standingFrame?.height || 3);
 }
 
 import * as THREE from '../vendor/three.module.mjs';
@@ -285,21 +283,8 @@ export class ArenaEngine {
     const cinematic=this.model.phase==='finisher';
     const filmId=cinematic?this.model.fighters[this.model.result.matchWinner].definition.id:null;
     const film=cinematic?cinematicLayout(filmId,this.model.finishClock):null;
-    const normalSpacing = this.model.phase==='fight' &&
-      this.model.fighters.every(f=>f.definition.id!=='kardozo' && f.capturedBy===null && f.grabTarget===null && f.move?.kind!=='grab');
-    // Preserve the fighters' physics/hitboxes and move only their visual meshes;
-    // sprite illustrations are much wider than the narrow collision boxes.
-    const artWidth = this.art.map((art,i)=>{
-      const l=art.userData.layout ?? art.userData.atlas?.frames?.[0];
-      return (l?.width ?? 2.1)*1.18*fighterScale(this.model.fighters[i].definition.id);
-    });
-    const spriteDistance=Math.abs(this.model.fighters[1].x-this.model.fighters[0].x);
-    // Keep the two illustrated fighters visibly separate even when their narrow hurtboxes are close.
-    // This is visual spacing only; collision physics remain unchanged.
-    const minDistance=(artWidth[0]+artWidth[1])*.58+.28;
-    const visualGap=normalSpacing && Math.abs(this.model.fighters[0].y-this.model.fighters[1].y)<1.4
-      ? Math.max(0,Math.min(2.2,(minDistance-spriteDistance)/2)) : 0;
-    const visualSide=Math.sign(this.model.fighters[1].x-this.model.fighters[0].x)||1;
+    // Draw at the actual collision position; visual-only separation makes strikes miss on screen.
+    const visualGap = 0;
     this.model.fighters.forEach((f, i) => {
       const art = this.art[i];
       art.rotation.set(0,0,0);
@@ -334,8 +319,6 @@ export class ArenaEngine {
       // Knockdown art is already authored as a full horizontal body frame.
       // Do not rotate Kitaria's standing art onto the floor: that was the source
       // of the face-through-floor / legs-cut-off failure.
-      if (f.definition.id==='kitaria' && f.state==='gettingUp')
-        art.rotation.z=-Math.PI/2*Math.max(0,Math.min(1,f.clock/.55));
       if(f.move?.limb&&!this.reducedMotion){const phase=f.state==='startup'?1:f.state==='active'?2:0;const seed=this.definitions[i].id.length;art.rotation.z+=Math.sin(this.model.elapsed*(12+seed%5))*.075*phase*(f.move.limb.endsWith('Right')?-1:1);}
       if(f.state==='gettingUp')art.rotation.z=-.12*(f.clock/.55);
       // Rotate around the atlas foot pivot, rather than lifting the entire body.
@@ -362,7 +345,7 @@ export class ArenaEngine {
       art.material.color.set(this.flash[i] > 0 ? '#ffd1bc' : f.blocking ? '#c0d7ff' : '#ffffff');
       if(cinematic){const target=loser?film.loser:film.winner;art.visible=target.visible!==false;if(target.silhouette)art.visible=false;f.group.position.set(filmId==='kardozo'?f.x:target.x,filmId==='kardozo'?0:target.y,target.z??0);f.group.rotation.y=filmId==='kardozo'?(f.facing===1?0:Math.PI):loser?Math.PI:0;art.rotation.z=target.angle;art.scale.x*=target.scaleX;art.scale.y*=target.scaleY;}
       else {
-        f.group.position.set(f.x+(i===0?-1:1)*visualSide*visualGap,f.y,0);
+        f.group.position.set(f.x,f.y,0);
         f.group.rotation.y=f.facing===1?0:Math.PI;
       }
       const shadow = this.shadows[i]; shadow.position.x = cinematic?(loser?film.loser.x:film.winner.x):f.group.position.x; shadow.position.z = .1;
@@ -381,9 +364,9 @@ export class ArenaEngine {
     const [a, b] = this.model.fighters;
     const midpoint = (a.x + b.x) / 2;
     this.canvas.dataset.visualSeparation = visualGap.toFixed(3);
-    const highest = Math.max(a.y, b.y) + 4.35;
+    const highest = Math.max(a.y + standingHeight(a.definition.id), b.y + standingHeight(b.definition.id)) + .65;
     
-    const vertical = Math.max(6.5, (Math.abs(a.x - b.x) + visualGap * 2 + 5.2) / this.aspect, highest / .76);
+    const vertical = Math.max(5.8, (Math.abs(a.x - b.x) + 5.2) / this.aspect, highest / .76);
     const targetY = vertical * .24;
     const top = vertical / 2, halfWidth = top * this.aspect;
     Object.assign(this.camera, { left: -halfWidth, right: halfWidth, top, bottom: -top }); this.camera.updateProjectionMatrix();
